@@ -1,3 +1,4 @@
+import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -6,9 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, verify_team_coach
 from app.db.session import get_db
-from app.ia.client import get_embedded_text
+from app.ia.client import embed_document
 from app.models.entities import Note, Player, User
 from app.schemas.schemas import NoteCreate, NoteResponse
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/notes", tags=["Notas"])
 
@@ -30,8 +33,14 @@ async def create_player_note(
 
     await verify_team_coach(player.team_id, current_user.id, db)
     
-    embedded_text = await get_embedded_text(note_in.content)
-    
+    # Si Gemini falla, la nota se guarda igualmente sin embedding;
+    # scripts/backfill_embeddings.py la completará más tarde.
+    try:
+        embedded_text = await embed_document(note_in.content)
+    except Exception:
+        logger.exception("No se pudo generar el embedding de la nota")
+        embedded_text = None
+
     new_note = Note(
         player_id=player_id,
         content=note_in.content,

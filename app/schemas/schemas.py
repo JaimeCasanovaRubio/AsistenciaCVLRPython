@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
 from app.models.entities import TrainingDays, AttendanceStatus
 
@@ -105,3 +105,24 @@ class AddNoteRequest(BaseModel):
 
 class NotesResponse(NoteResponse):
     pass
+
+
+#6. RAG
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    player_id: Optional[str] = None
+
+
+class AskSource(BaseModel):
+    note_id: str
+    player_id: str
+    player_name: str
+    created_at: datetime
+    content: str
+    distance: float
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: List[AskSource]

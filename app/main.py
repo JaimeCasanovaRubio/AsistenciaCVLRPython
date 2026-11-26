@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, teams, players, attendances, notes
+from app.api.routes import auth, teams, players, attendances, notes, ask
 
 app = FastAPI(
     title = "Asistencia CVLR API",
@@ -23,6 +23,7 @@ app.include_router(teams.router, prefix = "/api")
 app.include_router(players.router, prefix = "/api")
 app.include_router(attendances.router, prefix = "/api")
 app.include_router(notes.router, prefix = "/api")
+app.include_router(ask.router, prefix = "/api")
 
 
 @app.get("/", tags = ["Health"])
