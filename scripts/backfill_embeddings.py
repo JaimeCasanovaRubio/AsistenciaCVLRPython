@@ -1,7 +1,7 @@
-"""Rellena los embeddings de las notas.
+"""Rellena los embeddings de las notas y de los ejercicios de entreno.
 
 Uso (desde la raíz del proyecto):
-    python -m scripts.backfill_embeddings          # solo notas sin embedding
+    python -m scripts.backfill_embeddings          # solo filas sin embedding
     python -m scripts.backfill_embeddings --all    # recalcula todas (p. ej. al cambiar de modelo)
 """
 import argparse
@@ -10,30 +10,36 @@ import asyncio
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal, engine
+from app.api.routes.trainings import _exercise_text
 from app.ia.client import embed_document
-from app.models.entities import Note
+from app.models.entities import Note, TrainingExercise
+
+
+async def _backfill(db, model, text_of, label: str, recompute_all: bool) -> None:
+    stmt = select(model)
+    if not recompute_all:
+        stmt = stmt.where(model.embedding.is_(None))
+    rows = (await db.execute(stmt)).scalars().all()
+    print(f"{len(rows)} {label} a procesar")
+
+    ok = failed = 0
+    for row in rows:
+        try:
+            row.embedding = await embed_document(text_of(row))
+            await db.commit()
+            ok += 1
+        except Exception as exc:
+            await db.rollback()
+            failed += 1
+            print(f"  ✗ {label} {row.id}: {exc}")
+
+    print(f"Hecho: {ok} correctas, {failed} fallidas")
 
 
 async def main(recompute_all: bool) -> None:
     async with AsyncSessionLocal() as db:
-        stmt = select(Note)
-        if not recompute_all:
-            stmt = stmt.where(Note.embedding.is_(None))
-        notes = (await db.execute(stmt)).scalars().all()
-        print(f"{len(notes)} notas a procesar")
-
-        ok = failed = 0
-        for note in notes:
-            try:
-                note.embedding = await embed_document(note.content)
-                await db.commit()
-                ok += 1
-            except Exception as exc:
-                await db.rollback()
-                failed += 1
-                print(f"  ✗ nota {note.id}: {exc}")
-
-        print(f"Hecho: {ok} correctas, {failed} fallidas")
+        await _backfill(db, Note, lambda n: n.content, "notas", recompute_all)
+        await _backfill(db, TrainingExercise, _exercise_text, "ejercicios", recompute_all)
     await engine.dispose()
 
 

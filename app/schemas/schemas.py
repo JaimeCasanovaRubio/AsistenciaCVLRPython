@@ -126,3 +126,44 @@ class AskSource(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     sources: List[AskSource]
+
+#7. Entrenos
+
+class ExerciseBase(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    objective: Optional[str] = Field(default=None, max_length=500)
+    duration_min: Optional[int] = Field(default=None, ge=1, le=240)
+    material: Optional[str] = Field(default=None, max_length=500)
+    description: str = Field(min_length=1, max_length=5000)
+
+
+class ScannedExercise(ExerciseBase):
+    """Lo que la IA extrae de una foto. Se devuelve para revisarlo; aún no se guarda."""
+    pass
+
+
+class ScanResponse(BaseModel):
+    exercises: List[ScannedExercise]
+
+
+class ExerciseCreate(ExerciseBase):
+    source: str = Field(default="foto", pattern="^(foto|manual)$")
+
+
+class ExerciseResponse(ExerciseBase):
+    id: str
+    source: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes = True)
+
+
+class ManualSource(BaseModel):
+    source: str
+    chunks: int
+    uploaded_at: datetime
+
+
+class TrainingRequest(BaseModel):
+    request: str = Field(min_length=3, max_length=1000)
+    duration_min: int = Field(default=90, ge=15, le=240)

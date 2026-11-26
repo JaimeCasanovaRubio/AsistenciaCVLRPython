@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 from typing import List
-from sqlalchemy import String, DateTime, ForeignKey, Table, Column, Enum, UniqueConstraint
+from sqlalchemy import String, Text, Integer, DateTime, ForeignKey, Table, Column, Enum, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from pgvector.sqlalchemy import Vector
 
@@ -125,3 +125,31 @@ class Note(Base):
         "Player",
         back_populates = "notes"
     )
+
+
+#8. Manual del club: el PDF troceado para el RAG de entrenos (común a todos los equipos)
+class ManualChunk(Base):
+    __tablename__ = "manual_chunks"
+    id: Mapped[str] = mapped_column(String(36), primary_key = True, default = gen_id)
+    source: Mapped[str] = mapped_column(String(255), nullable = False, index = True)  # nombre del PDF
+    position: Mapped[int] = mapped_column(Integer, nullable = False)  # orden dentro del PDF
+    page: Mapped[int | None] = mapped_column(Integer, nullable = True)  # página donde empieza
+    content: Mapped[str] = mapped_column(Text, nullable = False)
+    embedding: Mapped[List[float] | None] = mapped_column(Vector(3072), nullable = True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default = datetime.utcnow, nullable = False)
+
+
+#9. Ejercicios de entreno (biblioteca del club). Salen de fotos escaneadas o se escriben a mano;
+#   de la foto solo se guarda lo que extrae la IA, nunca la imagen.
+class TrainingExercise(Base):
+    __tablename__ = "training_exercises"
+    id: Mapped[str] = mapped_column(String(36), primary_key = True, default = gen_id)
+    title: Mapped[str] = mapped_column(String(200), nullable = False)
+    objective: Mapped[str | None] = mapped_column(String(500), nullable = True)
+    duration_min: Mapped[int | None] = mapped_column(Integer, nullable = True)
+    material: Mapped[str | None] = mapped_column(String(500), nullable = True)
+    description: Mapped[str] = mapped_column(Text, nullable = False)
+    source: Mapped[str] = mapped_column(String(20), nullable = False, default = "foto")  # foto | manual
+    created_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete = "SET NULL"), nullable = True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default = datetime.utcnow, nullable = False)
+    embedding: Mapped[List[float] | None] = mapped_column(Vector(3072), nullable = True)
