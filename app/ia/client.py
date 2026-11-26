@@ -1,6 +1,6 @@
 import logging
 
-import httpx
+import httpx2
 
 from google import genai
 from google.genai import errors, types
@@ -61,7 +61,7 @@ async def generate_answer(system_instruction: str, prompt: str) -> str:
                 model=model, contents=prompt, config=config
             )
             return response.text or ""
-        except (errors.ServerError, errors.ClientError, httpx.TimeoutException) as exc:
+        except (errors.ServerError, errors.ClientError, httpx2.TimeoutException) as exc:
             # 5xx = saturado, 429 = cuota agotada (suele ser por modelo),
             # 404 = modelo retirado o no disponible para esta clave, timeout.
             # Otros 4xx (petición mal formada, clave inválida...) no se arreglan cambiando de modelo.
